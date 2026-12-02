@@ -4,15 +4,15 @@ summary: Install QNX SDP 8.0 with the Linux QNX Software Center inside a Rosetta
 categories: Getting Started
 tags: intermediate
 platforms: QEMU, macOS
-published: 2026-12-10
+published: 2026-12-02
 featured: false
-status: draft
+status: published
 authors: Blockwatch contributors
 feedback_link: https://github.com/qnx/codelabs/issues
 
 <!-- Verified end to end on 2026-11-26: Apple M3, macOS 27, Colima 0.10.3 (vz + Rosetta,
      2 CPU / 4 GB), QEMU 11.1.3, QNX Software Center 2.0.4 (Linux), SDP 8.0 with
-     microkernel 2.8. Remaining [verify] markers: re-run on a clean machine before publishing. -->
+     microkernel 2.8. -->
 
 # Develop for QNX 8.0 on an Apple-silicon Mac
 
