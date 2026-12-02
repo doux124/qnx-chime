@@ -15,13 +15,25 @@
  * underrun (EPIPE) is a missed deadline.  If io-snd goes away (killed, crashed)
  * the thread reopens the PCM until it is back and records the gap.
  *
+ * A watchdog thread covers the cases where io-snd is still there but has stopped
+ * working: the audio thread makes no progress for --watchdog-ms while connected,
+ * or a reconnect after a restart has not finished within 4 x --watchdog-ms.
+ * The watchdog then kills io-snd; slm restarts it and the audio thread
+ * reconnects, the same recovery as after a crash.  Time in which the watchdog
+ * itself could not run (the whole system frozen) does not count as a stall.
+ *
  * Options: --prio N (60)  --period-ms N (5)  --periods N (8)  --nominal-ms N (333,
  *          expected tick-to-tick interval)  --device NAME (default)  --volume PCT (100)
+ *          --watchdog-ms N (250; 0 turns the watchdog off)
  *          --boot-chime  play the boot chime as soon as audio is up, and log when
  *                        (CLOCK_MONOTONIC, i.e. seconds since the kernel started)
  */
 #include <alsa/asoundlib.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <math.h>
+#include <signal.h>
 #include <sys/dispatch.h>
 #include <sys/iofunc.h>
 #include "common.h"
@@ -98,7 +110,7 @@ static pthread_mutex_t st_lock = PTHREAD_MUTEX_INITIALIZER;
 static double boot_chime_s;                     /* when the boot chime started (s since kernel start) */
 static struct {
     int prio, period_frames, buffer_frames;
-    uint64_t periods, near_miss, xruns, reconnects, chimes[V_NTYPES];
+    uint64_t periods, near_miss, xruns, reconnects, watchdog, chimes[V_NTYPES];
     double min_margin_ms, last_gap_ms, max_gap_ms;
     /* tick timing (in output frames, so it is what a listener hears) */
     uint64_t ticks, ticks_late, ticks_dropped;
@@ -130,7 +142,7 @@ static int format_stats(char *b, size_t n)
     int len = snprintf(b, n,
         "chimed: audio thread priority %d, period %.1f ms, buffer %.1f ms\n"
         "periods %llu  on-time %llu  near-miss %llu  underruns %llu  min-margin %.1f ms\n"
-        "io-snd reconnects %llu  last-gap %.0f ms  max-gap %.0f ms\n"
+        "io-snd reconnects %llu  last-gap %.0f ms  max-gap %.0f ms  watchdog restarts %llu\n"
         "ticks %llu  off-beat %llu (> 25 ms from %.0f ms)  stale-dropped %llu  interval min %.1f mean %.1f max %.1f ms\n"
         "chimes: tick %llu tock %llu seatbelt %llu door %llu collision %llu boot %llu\n"
         "safety chime request-to-sound: last %.1f ms, max %.1f ms\n"
@@ -140,7 +152,7 @@ static int format_stats(char *b, size_t n)
         (unsigned long long)st.periods, (unsigned long long)(st.periods - st.near_miss - st.xruns),
         (unsigned long long)st.near_miss, (unsigned long long)st.xruns,
         st.min_margin_ms > 1e8 ? 0.0 : st.min_margin_ms,
-        (unsigned long long)st.reconnects, st.last_gap_ms, st.max_gap_ms,
+        (unsigned long long)st.reconnects, st.last_gap_ms, st.max_gap_ms, (unsigned long long)st.watchdog,
         (unsigned long long)st.ticks, (unsigned long long)st.ticks_late, st.nominal_ms,
         (unsigned long long)st.ticks_dropped,
         st.tick_min_ms > 1e8 ? 0.0 : st.tick_min_ms, tick_mean, st.tick_max_ms,
@@ -161,6 +173,8 @@ static int format_stats(char *b, size_t n)
 /* ------------------------------------------------------------ audio thread */
 static const char *device = "default";
 static int period_ms = 5, nperiods = 8, audio_prio = 60, boot_chime = 0;
+static volatile int audio_connected;            /* 1 while the audio thread writes to an open PCM */
+static volatile int ever_connected;             /* the first connection (at boot) has been made */
 
 static snd_pcm_t *pcm_open_retry(void)
 {
@@ -195,6 +209,7 @@ static void *audio_thread(void *arg)
     pthread_mutex_unlock(&st_lock);
 
     snd_pcm_t *pcm = pcm_open_retry();
+    audio_connected = ever_connected = 1;
     if (boot_chime) {
         enqueue(V_BOOT);
         boot_chime_s = (double)now_ns() / 1e9;
@@ -294,8 +309,10 @@ static void *audio_thread(void *arg)
             snd_pcm_prepare(pcm);
         } else if (n < 0 && snd_pcm_recover(pcm, (int)n, 1) < 0) {
             int64_t t0 = now_ns();              /* io-snd is gone: wait for it to come back */
+            audio_connected = 0;
             snd_pcm_close(pcm);
             pcm = pcm_open_retry();
+            audio_connected = 1;
             since_open = 0;
             double gap = (double)(now_ns() - t0) / 1e6;
             pthread_mutex_lock(&st_lock);
@@ -306,6 +323,83 @@ static void *audio_thread(void *arg)
             pthread_mutex_unlock(&st_lock);
         }
         frame += frames;
+    }
+    return NULL;
+}
+
+/* ------------------------------------------------------------ watchdog */
+static int watchdog_ms = 250;
+
+/* The pid of the first process whose executable is named `base`, or -1. */
+static pid_t find_process(const char *base)
+{
+    DIR *d = opendir("/proc");
+    if (d == NULL) return -1;
+    pid_t found = -1;
+    struct dirent *e;
+    while (found < 0 && (e = readdir(d)) != NULL) {
+        char *end;
+        long pid = strtol(e->d_name, &end, 10);
+        if (*end != '\0' || pid <= 1) continue;
+        char path[64], exe[PATH_MAX];
+        snprintf(path, sizeof path, "/proc/%ld/exefile", pid);
+        int fd = open(path, O_RDONLY);
+        if (fd < 0) continue;
+        ssize_t n = read(fd, exe, sizeof exe - 1);
+        close(fd);
+        if (n <= 0) continue;
+        exe[n] = '\0';
+        exe[strcspn(exe, " \r\n")] = '\0';
+        const char *b = strrchr(exe, '/');
+        if (!strcmp(b ? b + 1 : exe, base)) found = (pid_t)pid;
+    }
+    closedir(d);
+    return found;
+}
+
+static void *watchdog_thread(void *arg)
+{
+    (void)arg;
+    pthread_setname_np(pthread_self(), "chime-watchdog");
+    set_prio("chimed", SCHED_FIFO, audio_prio + 1);
+    const int64_t check_ns = 50 * 1000000LL;
+    const int64_t write_limit_ns = (int64_t)watchdog_ms * 1000000LL;      /* connected, no progress */
+    const int64_t reconnect_limit_ns = 4 * write_limit_ns;                /* reconnect not finished */
+    uint64_t seen = 0;
+    int64_t last = now_ns(), stalled = 0;
+    for (;;) {
+        struct timespec ts = { 0, (long)check_ns };
+        nanosleep(&ts, NULL);
+        int64_t now = now_ns(), dt = now - last;
+        last = now;
+        pthread_mutex_lock(&st_lock);
+        uint64_t periods = st.periods;
+        pthread_mutex_unlock(&st_lock);
+        int connected = audio_connected;
+        if (dt > 3 * check_ns || !ever_connected || (connected && periods != seen)) {
+            stalled = 0;                        /* the watchdog itself was frozen, still booting, or moving */
+        } else {
+            stalled += dt;                      /* no audio is getting out */
+        }
+        seen = periods;
+        if (stalled < (connected ? write_limit_ns : reconnect_limit_ns)) continue;
+
+        const char *why = connected ? "audio stalled" : "reconnect stalled";
+        int ms = (int)(stalled / 1000000LL);
+        stalled = 0;
+        pid_t pid = find_process("io-snd");
+        if (pid > 0 && kill(pid, SIGKILL) == 0) {
+            pthread_mutex_lock(&st_lock);
+            st.watchdog++;
+            pthread_mutex_unlock(&st_lock);
+            printf("chimed: %s for %d ms, restarting io-snd (pid %d)\n", why, ms, (int)pid);
+        } else {
+            printf("chimed: %s for %d ms, but no io-snd to restart\n", why, ms);
+        }
+        fflush(stdout);
+        struct timespec hold = { 1, 0 };        /* let slm restart io-snd and the audio thread reconnect */
+        nanosleep(&hold, NULL);
+        last = now_ns();
     }
     return NULL;
 }
@@ -360,6 +454,7 @@ int main(int argc, char **argv)
     nperiods = (int)opt_long(argc, argv, "--periods", 8);
     volume = opt_long(argc, argv, "--volume", 100) / 100.0;
     boot_chime = opt_flag(argc, argv, "--boot-chime");
+    watchdog_ms = (int)opt_long(argc, argv, "--watchdog-ms", 250);
     if (opt_str(argc, argv, "--device")) device = opt_str(argc, argv, "--device");
     st.prio = audio_prio;
     st.nominal_ms = (double)opt_long(argc, argv, "--nominal-ms", 333);
@@ -382,10 +477,11 @@ int main(int argc, char **argv)
         perror("chimed: resmgr_attach " CHIME_PATH);
         return 1;
     }
-    pthread_t th;
+    pthread_t th, wd;
     pthread_create(&th, NULL, audio_thread, NULL);
-    printf("chimed: %s ready (audio thread SCHED_FIFO %d, %d ms periods x %d)\n",
-           CHIME_PATH, audio_prio, period_ms, nperiods);
+    if (watchdog_ms > 0) pthread_create(&wd, NULL, watchdog_thread, NULL);
+    printf("chimed: %s ready (audio thread SCHED_FIFO %d, %d ms periods x %d, watchdog %d ms)\n",
+           CHIME_PATH, audio_prio, period_ms, nperiods, watchdog_ms);
     fflush(stdout);
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);

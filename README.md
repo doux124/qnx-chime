@@ -39,6 +39,8 @@ The terminal, dashboard and sound in the video are real recordings from QNX 8.0 
 | **Timer pulses**: the turn signal is driven by `timer_create()` with a `SIGEV_PULSE` | [`bodyctl.c`](chime/src/apps/bodyctl.c) |
 | **System Launch and Monitor (slm)**: io-snd starts right after slogger2, chimed right after io-snd (with a boot chime), and both are restarted if they die. The recovery limit is raised for the crash demo | slm components and the `ifs_start` override in [`make-image.sh`](chime/scripts/make-image.sh) |
 | **Boot image (IFS) customisation with `mkqnximage`**: the sound stack and chimed live in the IFS, so sound is up before any disk is mounted | `ifs_files.custom` in [`make-image.sh`](chime/scripts/make-image.sh) |
+| **Physically contiguous named shared memory** (`shm_open()`, `shm_ctl(SHMCTL_PHYS)`, `mem_offset64()`): everything the virtual sound card writes to outlives a killed io-snd, so a `kill -9` cannot leave the device writing into freed memory | `arena_map()` in [`vsnd.c`](chime/src/driver/vsnd.c) |
+| **Supervision inside the service**: if io-snd stops consuming audio, or a restart does not come back, chimed kills it and slm restarts it | `watchdog_thread()` in [`chimed.c`](chime/src/apps/chimed.c) |
 | **`libintrospection`** (new in QNX 8.0): every process and thread, its blocking state, the server it waits on, and mutex owners | `bw_live_collect()` in [`collect_qnx.c`](blockwatch/src/platform/qnx/collect_qnx.c) |
 | **Detector as a resource manager**: `/dev/blockwatch/{report,json,dot,alerts}`, with deferred replies for blocking alert reads and `MsgDeliverEvent()` subscriptions | [`daemon_qnx.c`](blockwatch/src/platform/qnx/daemon_qnx.c) |
 
@@ -47,7 +49,7 @@ The terminal, dashboard and sound in the video are real recordings from QNX 8.0 
 These come from the runs recorded for the video ([`chime/demo/run_demo.sh`](chime/demo/run_demo.sh)). Counts come from chimed's own statistics (`cat /dev/chime`).
 
 - **Starve:** during the CPU storm the music starves, as designed, and every chime and turn-signal tick stays on the beat with no underrun.
-- **Crash:** five `kill -9`s of io-snd lead to five slm restarts and no reboot, and chimed reconnects by itself each time.
+- **Crash:** five `kill -9`s of io-snd lead to five slm restarts and no reboot, and chimed reconnects by itself each time. When a restarted io-snd hangs during startup (see below), chimed's watchdog restarts it again.
 - **Bug:** with `_NTO_CHF_FIXED_PRIORITY` and the storm running, the ticks drift off the beat. The detector reports `CRIT PRIORITY_INVERSION` and names the turn signal, the server and the storm thread.
 - **Fix:** with a normal channel, under the same storm, the ticks are back on the beat.
 
@@ -86,8 +88,10 @@ Useful extras:
 
 - **Emulator only.** The driver targets QEMU's `virtio-sound-device` on the AArch64 `virt` machine (virtio-mmio, legacy v1 by default, v2 with `MMIO_MODERN=1`), playback only. It has not run on real hardware.
 - **TCG only on Apple silicon.** QNX 8.0's `startup-qemu-virt` asserts on the GICv3 under HVF, so the guest runs under QEMU's TCG emulation. Heavy load on the host can stall the emulated guest's audio. Keep the host quiet when you judge timing by ear.
-- **Known bug: the audio path can wedge.** On a few long runs, after io-snd's software mixer recovered a client underrun, the hardware subchannel went into XRUN and was not restarted. chimed then blocked in `snd_pcm_writei()` until io-snd was restarted. The planned fixes are a write watchdog in chimed (non-blocking writes with a timeout, then drop, prepare and reopen) and, in the driver, discarding stale used-ring entries across STOP and GO.
-- **QEMU's stream can pause briefly during an io-snd restart.** The video keeps these pauses as silence rather than hiding them.
+- **Fixed on 2 Dec 2026: audio could freeze, and repeated `kill -9`s could crash the kernel.** While recording the video, the audio sometimes stopped until io-snd was restarted. Stress-testing the crash demo (40 kills in a row) found two causes:
+  1. **A driver bug.** A killed io-snd cannot reset the virtual sound card, and the card still completed the buffers it held, writing into memory that QNX had just freed. Those late writes could land in whatever reused the pages, and once in our tests that was the kernel. The driver now keeps all device-writable memory in a named shared-memory object that outlives io-snd (`arena_map()` in `vsnd.c`), and the next io-snd resets the card before reusing it. No kernel crash has been seen since.
+  2. **io-snd sometimes hangs while starting up**, if clients reconnect while it is still initialising (two of its threads end up waiting on each other). The same hang happens with the image the video was recorded on, so it is not caused by these fixes. It is inside io-snd, so chimed now covers it, and any other freeze, with a watchdog (`watchdog_thread()` in `chimed.c`). If no audio gets out for 250 ms while connected, or a reconnect has not finished in four times that, it kills io-snd, slm restarts it and chimed reconnects. `cat /dev/chime` counts these restarts, and `--watchdog-ms` sets the limit. Whole-system pauses (for example, the host starving QEMU) do not count as stalls, and we saw no false restarts when we froze QEMU and forced client underruns.
+- **QEMU's stream can pause briefly during an io-snd restart.** The video keeps these pauses as silence rather than hiding them. The demo video was recorded before these fixes, on the earlier build.
 
 ## Credits and licence
 

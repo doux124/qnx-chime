@@ -20,9 +20,20 @@
  *   mmio=0x...   if smem is not given, scan the 32 virtio-mmio slots at this
  *                base for a sound device (default 0x0a000000, QEMU virt)
  *   ahead=N      fragments queued on the device at once (default nfrags/2)
+ *
+ * Everything the device writes to (the rings, control replies, event buffers
+ * and transfer status) lives in a named, physically contiguous shared-memory
+ * object that is never unlinked, not in io-snd's own memory.  If io-snd is
+ * killed, it cannot reset the device first, and the device still completes
+ * the buffers it holds.  Those late writes must land in memory that is still
+ * reserved, not in pages the kernel has meanwhile given to someone else.  The
+ * next io-snd resets the device before it reuses the memory.
  */
+#include <fcntl.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #include <time.h>
 
 struct vsnd_ctx;
@@ -43,6 +54,8 @@ struct vsnd_subchn;
 #define VSND_CTL_BYTES  4096
 #define VSND_MMIO_DEFAULT 0x0a000000UL
 #define VSND_MMIO_SLOTS 32
+#define VSND_ARENA_BYTES (64u * 1024u)          /* device-writable memory, see the top of the file */
+#define VSND_ARENA_NAME "/virtio-snd-dma"
 
 struct vq {
     unsigned index, num;
@@ -70,6 +83,9 @@ struct vsnd_ctx {
 
     /* device */
     void *map;                              /* page-aligned mapping */
+    uint8_t *arena;                         /* device-writable memory (named shared object) */
+    paddr_t arena_pa;
+    size_t arena_used;
     volatile uint8_t *regs;
     unsigned long smem;
     int irq;
@@ -115,6 +131,54 @@ static void wr(struct vsnd_ctx *c, unsigned off, uint32_t v)
     MB();
 }
 
+/* ------------------------------------------------------------ device-writable memory */
+/* Maps the arena, creating it on first use.  It outlives this process on purpose. */
+static int arena_map(struct vsnd_ctx *c)
+{
+    int fd = shm_open(VSND_ARENA_NAME, O_RDWR | O_CREAT, 0600);
+    if (fd < 0) {
+        ado_error_fmt("virtio-snd: shm_open %s: %s", VSND_ARENA_NAME, strerror(errno));
+        return -1;
+    }
+    struct stat sb;
+    if (fstat(fd, &sb) != 0 ||
+        (sb.st_size < (off_t)VSND_ARENA_BYTES && shm_ctl(fd, SHMCTL_ANON | SHMCTL_PHYS, 0, VSND_ARENA_BYTES) != 0)) {
+        ado_error_fmt("virtio-snd: cannot size %s: %s", VSND_ARENA_NAME, strerror(errno));
+        close(fd);
+        return -1;
+    }
+    void *va = mmap(NULL, VSND_ARENA_BYTES, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    close(fd);
+    if (va == MAP_FAILED) {
+        ado_error_fmt("virtio-snd: cannot map %s: %s", VSND_ARENA_NAME, strerror(errno));
+        return -1;
+    }
+    off64_t pa = 0;
+    size_t contig = 0;
+    if (mem_offset64(va, NOFD, VSND_ARENA_BYTES, &pa, &contig) != 0 || contig < VSND_ARENA_BYTES) {
+        ado_error_fmt("virtio-snd: %s is not physically contiguous", VSND_ARENA_NAME);
+        munmap(va, VSND_ARENA_BYTES);
+        return -1;
+    }
+    c->arena = va;
+    c->arena_pa = (paddr_t)pa;
+    c->arena_used = 0;
+    return 0;
+}
+
+/* Page-aligned, zeroed piece of the arena.  Only called after the device was reset. */
+static void *arena_alloc(struct vsnd_ctx *c, size_t bytes, paddr_t *pa)
+{
+    size_t off = (c->arena_used + 4095u) & ~(size_t)4095u;
+    if (c->arena == NULL || off + bytes > VSND_ARENA_BYTES) {
+        return NULL;
+    }
+    c->arena_used = off + bytes;
+    *pa = c->arena_pa + off;
+    memset(c->arena + off, 0, bytes);
+    return c->arena + off;
+}
+
 /* ------------------------------------------------------------ virtqueues */
 static int vq_setup(struct vsnd_ctx *c, unsigned index, unsigned want)
 {
@@ -133,12 +197,11 @@ static int vq_setup(struct vsnd_ctx *c, unsigned index, unsigned want)
     size_t used_off = (avail_end + 4095u) & ~(size_t)4095u;      /* v1 needs a page-aligned used ring */
     q->bytes = used_off + ((6u + 8u * num + 4095u) & ~(size_t)4095u);
     q->pa = 0;
-    q->mem = ado_mmap_phys(c->card, q->bytes, ADO_BUF_DMA_SAFE, &q->pa);
+    q->mem = arena_alloc(c, q->bytes, &q->pa);
     if (q->mem == NULL) {
         ado_error_fmt("virtio-snd: no DMA memory for queue %u", index);
         return -1;
     }
-    memset(q->mem, 0, q->bytes);
     q->index = index;
     q->num = num;
     q->desc = (volatile struct vring_desc *)q->mem;
@@ -196,14 +259,6 @@ static int vq_pop(struct vq *q, uint32_t *id)
 static void vq_kick(struct vsnd_ctx *c, unsigned index)
 {
     wr(c, VMMIO_QUEUE_NOTIFY, index);
-}
-
-static void vq_free(struct vsnd_ctx *c, struct vq *q)
-{
-    if (q->mem) {
-        ado_munmap_phys(c->card, q->mem, q->bytes);
-        q->mem = NULL;
-    }
 }
 
 /* ------------------------------------------------------------ control queue */
@@ -641,7 +696,10 @@ static int device_init(struct vsnd_ctx *c)
     }
     c->version = rd(c, VMMIO_VERSION);
 
-    wr(c, VMMIO_STATUS, 0);
+    wr(c, VMMIO_STATUS, 0);                     /* reset: stops a device a killed io-snd left running */
+    if (arena_map(c) != 0) {
+        return -1;
+    }
     wr(c, VMMIO_STATUS, VIRTIO_ST_ACK);
     wr(c, VMMIO_STATUS, VIRTIO_ST_ACK | VIRTIO_ST_DRIVER);
     wr(c, VMMIO_DEV_FEAT_SEL, 1);
@@ -670,9 +728,9 @@ static int device_init(struct vsnd_ctx *c)
     if (c->nchains > VSND_MAX_CHAINS) c->nchains = VSND_MAX_CHAINS;
 
     c->ctl_pa = c->evt_pa = c->xfer_pa = 0;
-    c->ctl = ado_mmap_phys(c->card, VSND_CTL_BYTES, ADO_BUF_DMA_SAFE, &c->ctl_pa);
-    c->evt = ado_mmap_phys(c->card, 4096, ADO_BUF_DMA_SAFE, &c->evt_pa);
-    c->xfer = ado_mmap_phys(c->card, 4096, ADO_BUF_DMA_SAFE, &c->xfer_pa);
+    c->ctl = arena_alloc(c, VSND_CTL_BYTES, &c->ctl_pa);
+    c->evt = arena_alloc(c, 4096, &c->evt_pa);
+    c->xfer = arena_alloc(c, 4096, &c->xfer_pa);
     if (!c->ctl || !c->evt || !c->xfer) {
         ado_error_fmt("virtio-snd: no DMA memory for buffers");
         return -1;
@@ -794,12 +852,7 @@ int32_t card_dll_destroy(HW_CONTEXT_T * const c)
     if (c->regs) {
         wr(c, VMMIO_STATUS, 0);                 /* reset: the device forgets all queues */
     }
-    for (unsigned i = 0; i < VSND_NQ; i++) {
-        vq_free(c, &c->vq[i]);
-    }
-    if (c->ctl) ado_munmap_phys(c->card, c->ctl, VSND_CTL_BYTES);
-    if (c->evt) ado_munmap_phys(c->card, c->evt, 4096);
-    if (c->xfer) ado_munmap_phys(c->card, c->xfer, 4096);
+    if (c->arena) munmap(c->arena, VSND_ARENA_BYTES);   /* the object itself stays for the next io-snd */
     if (c->map) ado_device_munmap(c->card, c->map, 0x1000);
     ado_mutex_destroy(&c->lock);
     ado_free(c);
