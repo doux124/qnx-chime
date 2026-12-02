@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Chime under QNX's System Launch and Monitor (slm): every component is
+     restarted if it dies.  Paths assume the development layout in /tmp/snd. -->
+<SLM:system>
+  <SLM:component name="io-snd">
+    <SLM:command>/tmp/snd/bin/io-snd</SLM:command>
+    <SLM:args>-c /tmp/snd/io_snd_virtio_mix.conf</SLM:args>
+    <SLM:priority>10r</SLM:priority>
+    <SLM:envvar>LD_LIBRARY_PATH=/tmp/snd/lib:/tmp/snd/dll:/proc/boot:/lib:/usr/lib:/lib/dll</SLM:envvar>
+    <SLM:waitfor wait="pathname" polltime="10:10000">/dev/snd/pcmC0D0p</SLM:waitfor>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="chimed">
+    <SLM:command>/tmp/snd/bin/chimed</SLM:command>
+    <SLM:priority>10r</SLM:priority>
+    <SLM:envvar>LD_LIBRARY_PATH=/tmp/snd/lib:/tmp/snd/dll:/proc/boot:/lib:/usr/lib:/lib/dll</SLM:envvar>
+    <SLM:stdout iomode="a">/tmp/chimed.log</SLM:stdout>
+    <SLM:waitfor wait="pathname" polltime="10:10000">/dev/chime</SLM:waitfor>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="vstate">
+    <SLM:command>/tmp/snd/bin/vstate</SLM:command>
+    <SLM:stdout iomode="a">/tmp/vstate.log</SLM:stdout>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="bodyctl">
+    <SLM:command>/tmp/snd/bin/bodyctl</SLM:command>
+    <SLM:stdout iomode="a">/tmp/bodyctl.log</SLM:stdout>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="music">
+    <SLM:command>/tmp/snd/bin/music</SLM:command>
+    <SLM:envvar>LD_LIBRARY_PATH=/tmp/snd/lib:/tmp/snd/dll:/proc/boot:/lib:/usr/lib:/lib/dll</SLM:envvar>
+    <SLM:stdout iomode="a">/tmp/music.log</SLM:stdout>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+</SLM:system>

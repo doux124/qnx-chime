@@ -1,0 +1,8 @@
+# build outputs, VM images and local ssh keys/config are never committed
+build/
+qnx-image/
+qnx-image-*/
+qnx-ssh/
+*.bws.tmp
+__pycache__/
+.DS_Store

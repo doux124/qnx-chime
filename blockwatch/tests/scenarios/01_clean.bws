@@ -1,0 +1,19 @@
+# A healthy robot-arm pipeline: hmi -> arm_ctl -> arm_act, logging to arm_log.
+# The controller thread has inherited the HMI's priority (client-driven priority).
+#expect-findings 0
+#expect-exit 0
+@ 0
+P 1 procnto-smp-instr
+P 1001 arm_hmi
+P 1002 arm_ctl
+P 1003 arm_act
+P 1004 arm_log
+T 1 1 - 0 0 READY
+T 1 2 - 10 10 RECEIVE chid=1
+T 1 3 - 10 10 RECEIVE chid=1
+T 1001 1 main 20 20 REPLY pid=1002 chid=1 coid=3 scoid=7
+T 1002 1 ctl 20 15 REPLY pid=1003 chid=1 coid=4 scoid=9 last_chid=1
+T 1002 2 tick 40 40 RECEIVE chid=2 last_chid=2
+T 1003 1 act 20 12 RUNNING last_chid=1
+T 1004 1 log 10 10 RECEIVE chid=1 last_chid=1
+repeat 8 250 run=1001:1,1002:1,1003:1

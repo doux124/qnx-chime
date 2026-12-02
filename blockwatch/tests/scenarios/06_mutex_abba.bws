@@ -1,0 +1,15 @@
+# Two threads of arm_ctl take mutexes A and B in opposite orders.
+#expect DEADLOCK confirmed CRIT
+#expect-text DEADLOCK lock-order inversion
+#expect-member DEADLOCK 1002:2
+#expect-member DEADLOCK 1002:3
+#expect-not SEND_HIERARCHY_VIOLATION
+#expect-exit 3
+@ 0
+P 1 procnto-smp-instr
+P 1002 arm_ctl
+T 1 1 - 0 0 READY
+T 1002 1 main 10 10 NANOSLEEP
+T 1002 2 planner 20 20 MUTEX addr=0x1000 owner=1002:3
+T 1002 3 safety 20 20 MUTEX addr=0x2000 owner=1002:2
+repeat 3 250

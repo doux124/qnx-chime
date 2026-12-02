@@ -1,0 +1,10 @@
+# A single-threaded process calls MsgSend() on its own channel.
+#expect DEADLOCK confirmed CRIT
+#expect-text DEADLOCK own channel
+#expect-exit 3
+@ 0
+P 1 procnto-smp-instr
+P 5001 selfie
+T 1 1 - 0 0 READY
+T 5001 1 - 10 10 SEND pid=5001 chid=1
+repeat 3 250

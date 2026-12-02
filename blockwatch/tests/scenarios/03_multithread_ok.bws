@@ -1,0 +1,17 @@
+# A server with a thread pool: one worker is busy downstream, another is
+# waiting in MsgReceive(), so a new client is only transiently SEND-blocked.
+#expect-findings 0
+#expect-exit 0
+@ 0
+P 1 procnto-smp-instr
+P 2001 client_a
+P 2002 client_b
+P 2003 pool_srv
+P 2004 disk
+T 1 1 - 0 0 READY
+T 2001 1 - 15 15 REPLY pid=2003 chid=1
+T 2002 1 - 12 12 SEND pid=2003 chid=1
+T 2003 1 worker 15 10 REPLY pid=2004 chid=1 last_chid=1
+T 2003 2 worker 10 10 RECEIVE chid=1 last_chid=1
+T 2004 1 - 21 21 RUNNING last_chid=1
+repeat 8 250 run=2001:1,2002:1,2003:1,2004:1

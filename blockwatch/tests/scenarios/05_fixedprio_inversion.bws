@@ -1,0 +1,21 @@
+# arm_ctl (prio 40) logs synchronously to arm_log, whose channel was created
+# with _NTO_CHF_FIXED_PRIORITY, so the log thread stays at prio 10 while two
+# prio-25 CPU hogs run.  The control loop waits on a preempted thread.
+#expect PRIORITY_INVERSION confirmed CRIT
+#expect-member PRIORITY_INVERSION 1002:1
+#expect-member PRIORITY_INVERSION 1004:1
+#expect-text PRIORITY_INVERSION _NTO_CHF_FIXED_PRIORITY
+#expect-text PRIORITY_INVERSION cpu_hog
+#expect-not DEADLOCK
+#expect-exit 3
+@ 0
+P 1 procnto-smp-instr
+P 1002 arm_ctl
+P 1004 arm_log
+P 1005 cpu_hog
+T 1 1 - 0 0 READY
+T 1002 1 ctl 40 40 REPLY pid=1004 chid=1 last_chid=2
+T 1004 1 log 10 10 READY last_chid=1
+T 1005 1 - 25 25 RUNNING cpu=0
+T 1005 2 - 25 25 RUNNING cpu=1
+repeat 4 250

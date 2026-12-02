@@ -1,0 +1,23 @@
+# A deadlock-shaped pattern in a single (torn) sample that resolves at once.
+# The deadlock must never be confirmed, but the two sends it shows are real
+# evidence of a send-hierarchy violation (exactly one alert).
+#expect-not DEADLOCK
+#expect-not PROBABLE_DEADLOCK
+#expect SEND_HIERARCHY_VIOLATION confirmed WARN
+#expect-alerts 1
+#expect-exit 2
+@ 0
+P 1 procnto-smp-instr
+P 1002 a
+P 1003 b
+T 1 1 - 0 0 READY
+T 1002 1 - 10 10 REPLY pid=1003 chid=1 last_chid=1
+T 1003 1 - 10 10 SEND pid=1002 chid=1 last_chid=1
+@ 250
+P 1 procnto-smp-instr
+P 1002 a
+P 1003 b
+T 1 1 - 0 0 READY
+T 1002 1 - 10 10 RECEIVE chid=1 last_chid=1
+T 1003 1 - 10 10 RECEIVE chid=1 last_chid=1
+repeat 3 250

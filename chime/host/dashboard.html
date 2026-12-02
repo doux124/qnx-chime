@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chime: live view of a QNX 8.0 target</title>
+<style>
+  .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --rule: #333333;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --good: #0aac23;
+    --critical: #dc3c3d;
+    --warning: #fbb315;
+    --band: #0aac2326;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #111111; }
+  .viz-root { font: 15px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--text-primary);
+              padding: 18px 22px; max-width: 1280px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .sub { color: var(--text-secondary); }
+  header .conn { margin-left: auto; font-size: 13px; color: var(--text-secondary); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .tile { background: var(--surface-1); border-radius: 10px; padding: 12px 14px; }
+  .tile .label { color: var(--text-secondary); font-size: 13px; }
+  .tile .hero { font-size: 30px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .tile .note { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .status svg { flex: none; }
+  .panel { background: var(--surface-1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .panel h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+  .panel .hint { color: var(--text-secondary); font-size: 12.5px; margin-bottom: 4px; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+  #strip { width: 100%; height: 230px; display: block; }
+  #strip text { fill: var(--text-secondary); font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12.5px; }
+  td.num { text-align: right; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 9px; background: var(--surface-2);
+          font-size: 12px; color: var(--text-primary); }
+  .gone td { color: var(--text-secondary); }
+  #log { list-style: none; margin: 0; padding: 0; max-height: 230px; overflow: auto; }
+  #log li { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+  #log .t { color: var(--text-secondary); font-variant-numeric: tabular-nums; flex: none; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-2); border: 1px solid var(--rule);
+         border-radius: 6px; padding: 5px 8px; font-size: 12.5px; display: none; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>Chime</h1>
+    <span class="sub">safety chimes on QNX 8.0, sound through our virtio-snd driver</span>
+    <span class="conn" id="conn">connecting…</span>
+  </header>
+
+  <section class="tiles">
+    <div class="tile"><div class="label">Safety audio periods on time</div>
+      <div class="hero" id="t-periods">–</div><div class="note" id="t-periods-n">–</div></div>
+    <div class="tile"><div class="label">Turn-signal ticks on the beat</div>
+      <div class="hero" id="t-ticks">–</div><div class="note" id="t-ticks-n">–</div></div>
+    <div class="tile"><div class="label">Sound system (io-snd) restarts</div>
+      <div class="hero" id="t-restarts">0</div><div class="note" id="t-restarts-n">supervised by slm</div></div>
+    <div class="tile"><div class="label">QNX reboots</div>
+      <div class="hero" id="t-reboots">0</div><div class="note" id="t-boot">–</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Turn-signal timing</h2>
+    <div class="hint" id="strip-hint">Each mark is one tick: how far it landed from the 333 ms beat. Inside the band is on the beat.</div>
+    <svg id="strip" role="img" aria-label="Deviation of each turn-signal tick from the nominal interval"></svg>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Processes</h2>
+      <table>
+        <thead><tr><th>Process</th><th>Role</th><th class="num">pid</th><th class="num">Priority</th><th>State</th><th class="num">Restarts</th></tr></thead>
+        <tbody id="procs"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Events</h2>
+      <ul id="log"></ul>
+    </section>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+const ROLES = {
+  'io-snd': 'QNX sound manager + our driver', 'chimed': 'safety chime service', 'bodyctl': 'turn signal',
+  'vstate': 'vehicle-state server', 'music': 'infotainment', 'hog': 'CPU storm', 'blockwatch': 'deadlock radar'
+};
+const ORDER = ['io-snd', 'chimed', 'bodyctl', 'vstate', 'music', 'hog', 'blockwatch'];
+const $ = id => document.getElementById(id);
+// ?video=1 (or window.__VIDEO__): the published-video look -- no millisecond figures anywhere
+// (QNX licence 4.6(i): no published timing results), just "on the beat" / "off the beat".
+const VIDEO = !!window.__VIDEO__ || /[?&]video\b/.test(location.search);
+const clean = t => VIDEO ? t.replace(/\s*\(?[-+]?\d+(\.\d+)?\s?(ms|us|µs)\)?/g, '') : t;
+const NS = 'http://www.w3.org/2000/svg';
+
+function icon(ok) {           // shape + colour, never colour alone
+  return ok
+    ? '<svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--good)"/></svg>'
+    : '<svg width="12" height="12"><path d="M6 1 L11 11 L1 11 Z" fill="var(--critical)"/></svg>';
+}
+
+function drawStrip(iv, nominal, win) {
+  const svg = $('strip'), W = svg.clientWidth || 900, H = 230, L = 52, R = 10, T = 10, B = 22;
+  const lim = 200, n = 60, data = iv.slice(-n);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  const y = d => T + (H - T - B) * (1 - (Math.max(-lim, Math.min(lim, d)) + lim) / (2 * lim));
+  const x = i => L + (W - L - R) * (i + 0.5) / n;
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  el('rect', { x: L, y: y(win), width: W - L - R, height: y(-win) - y(win), fill: 'var(--band)', rx: 3 });
+  for (const v of [lim, 100, 0, -100, -lim]) {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? '#555' : '#2a2a2a', 'stroke-width': 1 });
+    if (VIDEO && Math.abs(v) === 100) continue;
+    const t = el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' });
+    t.textContent = VIDEO ? (v > 0 ? 'late' : v < 0 ? 'early' : 'beat')
+                          : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' ms';
+  }
+  const lab = el('text', { x: L, y: H - 6 }); lab.textContent = `last ${data.length} ticks (newest right)`;
+  data.forEach((ms, i) => {
+    const d = ms - nominal, ok = Math.abs(d) <= win, cx = x(i), cy = y(d);
+    const m = ok ? el('circle', { cx, cy, r: 4.5, fill: 'var(--good)', stroke: 'var(--surface-1)', 'stroke-width': 2 })
+                 : el('path', { d: `M${cx} ${cy - 6} L${cx + 6} ${cy + 5} L${cx - 6} ${cy + 5} Z`,
+                                fill: 'var(--critical)', stroke: 'var(--surface-1)', 'stroke-width': 2 });
+    const hit = el('rect', { x: cx - 7, y: T, width: 14, height: H - T - B, fill: 'transparent' });
+    hit.addEventListener('mousemove', ev => tip(ev, `${ms} ms between ticks (${d >= 0 ? '+' : '−'}${Math.abs(d)} ms) — ${ok ? 'on the beat' : 'off the beat'}`));
+    hit.addEventListener('mouseleave', () => $('tip').style.display = 'none');
+  });
+}
+function tip(ev, text) { const t = $('tip'); t.textContent = text; t.style.display = 'block';
+  t.style.left = (ev.clientX + 12) + 'px'; t.style.top = (ev.clientY + 12) + 'px'; }
+
+function render(s) {
+  $('conn').textContent = s.connected ? 'live · ' + new Date(s.t * 1000).toLocaleTimeString() : 'reconnecting…';
+  const st = s.stats || {};
+  if (st.periods !== undefined) {
+    $('t-periods').textContent = `${st.on_time.toLocaleString()} / ${st.periods.toLocaleString()}`;
+    $('t-periods-n').innerHTML = `<span class="status">${icon(st.underruns === 0)} ${st.underruns} underruns · ${st.near_miss} near misses</span>`;
+  }
+  if (st.ticks !== undefined) {
+    const good = Math.max(0, st.ticks - 1 - st.off_beat);
+    $('t-ticks').textContent = `${good} / ${Math.max(0, st.ticks - 1)}`;
+    $('t-ticks-n').innerHTML = `<span class="status">${icon(st.off_beat === 0)} ${st.off_beat} off the beat${VIDEO ? '' : ` (±${st.window} ms)`}</span>`;
+  }
+  const procs = s.procs || {}, restarts = s.restarts || {};
+  $('t-restarts').textContent = restarts['io-snd'] || 0;
+  $('t-restarts-n').textContent = `chimed ${restarts['chimed'] || 0} · music ${restarts['music'] || 0} · supervised by slm`;
+  if (s.boot) {
+    $('t-reboots').textContent = s.reboots || 0;
+    $('t-boot').textContent = 'same boot since ' + s.boot;
+  }
+  $('procs').innerHTML = ORDER.filter(n => procs[n] || restarts[n] !== undefined).map(name => {
+    const p = procs[name];
+    if (!p) return `<tr class="gone"><td>${name}</td><td>${ROLES[name]}</td><td class="num">–</td><td class="num">–</td><td><span class="chip">not running</span></td><td class="num">${restarts[name] || 0}</td></tr>`;
+    const prio = Math.max(...p.threads.map(t => parseInt(t.prio))) ;
+    const states = [...new Set(p.threads.map(t => t.state))].slice(0, 3).join(' ');
+    return `<tr><td>${name}</td><td>${ROLES[name]}</td><td class="num">${p.pid}</td><td class="num">${prio}</td><td><span class="chip">${states}</span></td><td class="num">${restarts[name] || 0}</td></tr>`;
+  }).join('');
+  $('log').innerHTML = (s.events || []).slice().reverse().map(e => {
+    const bad = /crit|down|error/.test(e.kind), warn = /warn|restart/.test(e.kind);
+    const mark = bad ? icon(false) : warn
+      ? '<svg width="12" height="12"><rect x="1" y="1" width="10" height="10" rx="2" fill="var(--warning)"/></svg>' : icon(true);
+    return `<li><span class="t">${new Date(e.t * 1000).toLocaleTimeString()}</span><span class="status">${mark}</span><span>${clean(e.text)}</span></li>`;
+  }).join('');
+  drawStrip(s.intervals || [], s.nominal || 333, s.window || 25);
+}
+if (VIDEO) $('strip-hint').textContent = 'Each mark is one turn-signal tick. Inside the green band is on the beat.';
+
+if (window.__REPLAY__) {               // driven frame by frame (the video renders recorded states)
+  window.__render = render;
+} else if (window.__STATE__) {
+  render(window.__STATE__);
+} else {
+  const es = new EventSource('/events');
+  es.onmessage = m => render(JSON.parse(m.data));
+  es.onerror = () => { $('conn').textContent = 'dashboard server not reachable'; };
+}
+</script>
+</body>
+</html>

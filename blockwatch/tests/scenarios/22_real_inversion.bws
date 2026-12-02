@@ -1,0 +1,848 @@
+# REAL capture: QNX 8.0 on QEMU aarch64, run_demo.sh inversion (arm_log channel with _NTO_CHF_FIXED_PRIORITY,
+# log and a prio-25 cpu_hog pinned to CPU 0). The inversion is intermittent (10 Hz log calls).
+#expect PRIORITY_INVERSION confirmed CRIT
+#expect-member PRIORITY_INVERSION 1753113:1
+#expect-member PRIORITY_INVERSION 1753111:1
+#expect-text PRIORITY_INVERSION _NTO_CHF_FIXED_PRIORITY
+#expect-not DEADLOCK
+#expect-exit 3
+@ 0
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165525097264
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166934151824
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1410749120
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=947433920
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4136861520
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6048918048
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=765510384
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=8072778240
+T 1 15 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=8978163568
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249155184
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=132073920
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1812465424
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12034080
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1772741984
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1493615936
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3325367072
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=1 sutime=51066096
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=1 sutime=1564614992
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3571808992
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=2707587808
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=44454944
+T 1638421 1 - 10 10 RUNNING policy=2 cpu=0 sutime=2225247184
+T 1658902 1 hmi 20 20 NANOSLEEP policy=2 cpu=1 sutime=33469008
+T 1753111 1 log 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=371366096
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=700357952
+T 1753113 1 ctl-loop 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=470133328
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 NANOSLEEP policy=1 cpu=0 sutime=9126698848
+@ 414
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165541079280
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166938409824
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1412068080
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=947715936
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4145926496
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6085197968
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=853473712
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=8146242544
+T 1 15 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=9010685616
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249370176
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=132166912
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 20 20 RECEIVE chid=3 policy=2 cpu=1 sutime=1822645440
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12034080
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1774819984
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1496507936
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3328292080
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=1 sutime=51229104
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=1 sutime=1564614992
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3571808992
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=2707587808
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=94009792
+T 1638421 1 - 10 10 READY policy=2 cpu=1 sutime=2323719888
+T 1658902 1 hmi 20 20 NANOSLEEP policy=2 cpu=1 sutime=34214016
+T 1753111 1 log 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=378598096
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=722150976
+T 1753113 1 ctl-loop 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=483063360
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 READY policy=1 cpu=0 sutime=9450550912
+@ 814
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165548533312
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166949096848
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1412419056
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=948324880
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4152859408
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6112560080
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=872019712
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 10 10 READY policy=2 cpu=1 sutime=8220348480
+T 1 15 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=9105175520
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249370176
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=132248912
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 20 20 RECEIVE chid=3 policy=2 cpu=1 sutime=1831251424
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12034080
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1776384976
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1497993936
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3331994064
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=1 sutime=51229104
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=0 sutime=1571194960
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3581728976
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=2726099856
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=140415808
+T 1638421 1 - 10 10 READY policy=2 cpu=1 sutime=2410948272
+T 1658902 1 hmi 20 20 NANOSLEEP policy=2 cpu=1 sutime=34629008
+T 1753111 1 log 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=385153088
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=741377040
+T 1753113 1 ctl-loop 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=492206336
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 RUNNING policy=1 cpu=0 sutime=9767484880
+@ 1198
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165558206272
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166978449840
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1413210080
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=948426880
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4160835424
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6156417136
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=898499600
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8236010400
+T 1 15 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=9240768464
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249370176
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=132338912
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1837787408
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12034080
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1778273984
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1499581952
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3351066064
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=0 sutime=51496112
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=0 sutime=1571194960
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3581728976
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=2726099856
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=254810816
+T 1638421 1 - 10 10 READY policy=2 cpu=1 sutime=2533258368
+T 1658902 1 hmi 20 20 SEND pid=1753113 chid=1 coid=1073741825 scoid=65538 policy=2 cpu=1 sutime=35232016
+T 1753111 1 log 10 10 READY policy=2 cpu=0 sutime=412054080
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=0 sutime=790234016
+T 1753113 1 ctl-loop 40 40 REPLY pid=1753111 chid=1 coid=1073741828 scoid=65537 policy=2 cpu=0 sutime=555803360
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 RUNNING policy=1 cpu=0 sutime=10450909888
+@ 2310
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165569645248
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166981693840
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1414488128
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=948640912
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4413992464
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6404443184
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=982594608
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=8236154400
+T 1 15 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=9491729552
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249472176
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=132551920
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1845250384
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12861072
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1786527984
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1518966960
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3519299072
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=1 sutime=51910112
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=1 sutime=1580313984
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3603583952
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=2754748832
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=331731872
+T 1638421 1 - 10 10 READY policy=2 cpu=1 sutime=2646658240
+T 1658902 1 hmi 20 20 NANOSLEEP policy=2 cpu=0 sutime=35760032
+T 1753111 1 log 10 10 READY policy=2 cpu=0 sutime=419712064
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=815602016
+T 1753113 1 ctl-loop 40 40 REPLY pid=1753111 chid=1 coid=1073741828 scoid=65537 policy=2 cpu=1 sutime=571839328
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 NANOSLEEP policy=1 cpu=0 sutime=10785604864
+@ 2744
+P 1 procnto-smp-instr ppid=1
+P 1499138 sshd-session ppid=213006
+P 3 slogger2 ppid=1
+P 12292 devc-serpl011 ppid=1
+P 24581 fsevmgr ppid=1
+P 20486 ksh ppid=1
+P 28679 devb-virtio ppid=1
+P 94216 random ppid=1
+P 106505 pipe ppid=1
+P 118794 devc-pty ppid=1
+P 122891 dumper ppid=1
+P 126988 io-sock ppid=1
+P 217101 qconn ppid=1
+P 213006 sshd ppid=1
+P 221199 mqueue ppid=1
+P 188432 dhcpcd ppid=1
+P 1511441 sshd-session ppid=1499138
+P 245778 io-usb-otg ppid=1
+P 1511443 sh ppid=1511441
+P 1785876 blockwatch ppid=1511443
+P 1638421 blockwatch ppid=1
+P 1658902 arm_hmi ppid=1
+P 1753111 arm_log ppid=1658902
+P 1753112 arm_act ppid=1658902
+P 1753113 arm_ctl ppid=1658902
+P 1753114 sh ppid=1658902
+P 1753119 cpu_hog ppid=1753114
+T 1 1 idle_cpu_0 0 1 READY policy=1 cpu=0 sutime=165583285248
+T 1 2 idle_cpu_1 0 1 READY policy=1 cpu=1 sutime=166992845840
+T 1 3 ipi_cpu_0 255 255 INTR policy=8 cpu=0 sutime=1415079104
+T 1 4 ipi_cpu_1 255 255 INTR policy=8 cpu=1 sutime=949529904
+T 1 5 clock_cpu_0 254 254 INTR policy=8 cpu=0 sutime=4421068480
+T 1 6 clock_cpu_1 254 254 INTR policy=8 cpu=1 sutime=6434565312
+T 1 7 sched_sporadic 1 1 NANOSLEEP policy=1
+T 1 8 proc_pool_manager 10 10 UNKNOWN policy=2 cpu=1 sutime=19295008
+T 1 9 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1839008
+T 1 10 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=6730927296
+T 1 11 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=3436400464
+T 1 12 proc_pool_thread 10 10 RUNNING policy=2 cpu=1 sutime=1078495664
+T 1 13 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=4277368816
+T 1 14 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=8344760736
+T 1 15 proc_pool_thread 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=9509493568
+T 1 16 proc_pool_thread 15 15 RECEIVE chid=1 policy=2 cpu=1 sutime=1750271952
+T 1499138 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=314358240
+T 3 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=543819536
+T 12292 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=30346896
+T 12292 2 - 254 254 INTR policy=8 cpu=0 sutime=185008
+T 24581 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=20438128
+T 24581 2 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=1384000
+T 24581 3 client_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=157008
+T 24581 4 fsys_resmgr 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=1488016
+T 20486 1 - 10 10 REPLY pid=12292 chid=1 coid=0 scoid=65539 policy=2 cpu=1 sutime=19073968
+T 28679 1 xpt_signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=93511744
+T 28679 2 - 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=249730176
+T 28679 3 - 254 254 INTR policy=8 cpu=1 sutime=33321008
+T 28679 4 async_io 21 21 RECEIVE chid=4 policy=2 cpu=0 sutime=132640928
+T 28679 5 fsnotify_flusher 10 10 RECEIVE chid=5 policy=2 cpu=1 sutime=230992
+T 28679 6 fsnotify_waiter 10 10 RECEIVE chid=6 policy=2 cpu=1 sutime=158992
+T 28679 7 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=840992
+T 28679 8 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=86000
+T 28679 9 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=37008
+T 28679 10 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=38992
+T 28679 11 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=0 sutime=31008
+T 28679 12 fsys_resmgr 20 20 RECEIVE chid=3 policy=2 cpu=1 sutime=1851169376
+T 28679 13 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=1576986960
+T 28679 14 fsys_resmgr 10 10 RECEIVE chid=3 policy=2 cpu=1 sutime=183362048
+T 94216 1 Signal_Thread 10 10 SIGWAITINFO policy=2 cpu=1 sutime=146173792
+T 94216 2 Entropy_Collection_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12827024
+T 94216 3 Virtio_Thread 10 10 NANOSLEEP policy=2 cpu=1 sutime=12861072
+T 94216 4 Resmgr_Thread 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=135095056
+T 94216 5 Seed_Save_Thread 10 10 RECEIVE chid=2 policy=2 cpu=1 sutime=3532016
+T 106505 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=8058976
+T 106505 2 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=30545008
+T 106505 3 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=67613984
+T 106505 4 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=23624992
+T 106505 5 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=286510960
+T 118794 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=11295920
+T 122891 1 - 10 10 RECEIVE chid=1 policy=2 cpu=1 sutime=13440080
+T 122891 2 - 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=61008
+T 126988 1 io-sock_main 21 21 SIGWAITINFO policy=2 cpu=1 sutime=502677968
+T 126988 2 qnx_kthread_context 21 21 SIGWAITINFO policy=2 cpu=1 sutime=354000
+T 126988 3 softirq_0 21 21 SEM addr=0x2bd7c20bd8 policy=2 cpu=0 sutime=69792000
+T 126988 4 softirq_1 21 21 SEM addr=0x2bd7c20a58 policy=2 cpu=1 sutime=38996016
+T 126988 5 in6m_free_taskq 21 21 SEM addr=0x2bd7c208d8 policy=2 cpu=0 sutime=4865008
+T 126988 6 inm_free_taskq 21 21 SEM addr=0x2bd7c20758 policy=2 cpu=0 sutime=402992
+T 126988 7 kqueue_ctx_taskq 21 21 SEM addr=0x2bd7c205d8 policy=2 cpu=1 sutime=148992
+T 126988 8 jail_remove_taskq 21 21 SEM addr=0x2bd7d67ed8 policy=2 cpu=1 sutime=78000
+T 126988 9 bus_taskq 21 21 SEM addr=0x2bd7d67d58 policy=2 cpu=1 sutime=158000
+T 126988 10 fast_taskqueue 21 21 SEM addr=0x2bd7d67bd8 policy=2 cpu=1 sutime=106000
+T 126988 11 thread_taskq 21 21 SEM addr=0x2bd7d67a58 policy=2 cpu=0 sutime=6958960
+T 126988 12 Giant_taskq 21 21 RECEIVE chid=3 policy=2 cpu=0 sutime=2186000
+T 126988 13 task_queue 21 21 RECEIVE chid=4 policy=2 cpu=1 sutime=2052016
+T 126988 14 netisr_0 21 21 RECEIVE chid=5 policy=2 cpu=0 sutime=12952992
+T 126988 15 clock_(0) 21 21 RECEIVE chid=6 policy=2 cpu=0 sutime=1788328992
+T 126988 16 clock_(1) 21 21 RECEIVE chid=7 policy=2 cpu=1 sutime=1521516960
+T 126988 17 epair_task 21 21 SEM addr=0x2bd7d67458 policy=2 cpu=1 sutime=136000
+T 126988 18 ip_mroute_tskq_task 21 21 SEM addr=0x2bd7d66758 policy=2 cpu=0 sutime=162992
+T 126988 19 sctp_iterator 21 21 CONDVAR addr=0x2bd7d5c8d0 policy=2 cpu=0 sutime=2394000
+T 126988 20 pf_purge 21 21 CONDVAR addr=0x2bd7d5c950 policy=2 cpu=1 sutime=3523767088
+T 126988 21 pf_send 21 21 RECEIVE chid=8 policy=2 cpu=0 sutime=290000
+T 126988 22 pfsync 21 21 RECEIVE chid=9 policy=2 cpu=1 sutime=124992
+T 126988 23 uma 21 21 CONDVAR addr=0x2bd7befe50 policy=2 cpu=1 sutime=51910112
+T 126988 24 proc_death_listener 21 21 RECEIVE chid=10 policy=2 cpu=1 sutime=30301056
+T 126988 25 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=1106959056
+T 126988 26 resmgr_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=806699184
+T 126988 27 unblock_chan_1 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=20349984
+T 126988 28 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=1 sutime=280223056
+T 126988 29 unblock_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=92000
+T 126988 30 if_io_tqg_0 21 21 SEM addr=0x2bd7d65a58 policy=2 cpu=0 sutime=248992
+T 126988 31 if_io_tqg_1 21 21 SEM addr=0x2bd7d658d8 policy=2 cpu=1 sutime=941008
+T 126988 32 if_config_tqg_0 21 21 SEM addr=0x2bd7d65758 policy=2 cpu=1 sutime=244000
+T 126988 33 iousb_poll_tq 21 21 SEM addr=0x2bd7d65458 policy=2 cpu=1 sutime=1580313984
+T 126988 34 resmgr_chan_2 21 21 RECEIVE chid=2 policy=2 cpu=0 sutime=1004812464
+T 126988 35 virtio_mmio0_irq_78 21 21 INTR policy=2 cpu=1 sutime=443390080
+T 126988 36 vtnet0_rxq_0 21 21 SEM addr=0x2bd8b12d58 policy=2 cpu=0 sutime=68000
+T 126988 37 vtnet0_txq_0 21 21 SEM addr=0x2bd8b12bd8 policy=2 cpu=1 sutime=66000
+T 217101 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=110026928
+T 217101 2 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=85008
+T 213006 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=361493920
+T 221199 1 - 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=8502976
+T 188432 1 - 10 10 SIGWAITINFO policy=2 cpu=0 sutime=151622192
+T 1511441 1 - 10 10 SIGWAITINFO policy=2 cpu=1 sutime=48260032
+T 245778 1 signal_handler 10 10 SIGWAITINFO policy=2 cpu=0 sutime=48223040
+T 245778 2 usbmgr_0 10 10 CONDVAR addr=0x29cc84e8a4 policy=2 cpu=1 sutime=535008
+T 245778 3 hub_1 10 10 CONDVAR addr=0x29cc84f3c4 policy=2 cpu=0 sutime=710000
+T 245778 4 enumerator_2 10 10 CONDVAR addr=0x29cc84fee4 policy=2 cpu=1 sutime=198992
+T 245778 5 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=1 sutime=47082928
+T 245778 6 usbdi_resmgr 10 10 RECEIVE chid=2 policy=2 cpu=0 sutime=162992
+T 245778 7 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=3603583952
+T 245778 9 usbdi_resmgr 21 21 RECEIVE chid=1 policy=2 cpu=0 sutime=2754748832
+T 1511443 1 - 10 10 SIGSUSPEND policy=2 cpu=1 sutime=32642096
+T 1785876 1 - 10 10 REPLY pid=1 chid=1 coid=1073741824 scoid=65563 policy=2 cpu=1 sutime=390927872
+T 1638421 1 - 10 10 READY policy=2 cpu=1 sutime=2748623664
+T 1658902 1 hmi 20 20 NANOSLEEP policy=2 cpu=1 sutime=36241040
+T 1753111 1 log 10 10 RECEIVE chid=1 policy=2 cpu=0 sutime=454186048
+T 1753112 1 act 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=837004016
+T 1753113 1 ctl-loop 40 40 RECEIVE chid=1 policy=2 cpu=1 sutime=585038352
+T 1753114 1 - 10 10 SIGSUSPEND policy=2 cpu=0 sutime=5743008
+T 1753119 1 hog 25 25 RUNNING policy=1 cpu=0 sutime=11108077872

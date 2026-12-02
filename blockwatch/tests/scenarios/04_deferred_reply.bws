@@ -1,0 +1,14 @@
+# A resource manager holding a deferred reply (e.g. a blocking read on a
+# device with no data).  Its thread is back in MsgReceive(): this is normal
+# and must not be reported, however long it lasts.
+#expect-findings 0
+#expect-exit 0
+@ 0
+P 1 procnto-smp-instr
+P 3001 cat
+P 3002 devc-ser8250
+T 1 1 - 0 0 READY
+T 3001 1 - 10 10 REPLY pid=3002 chid=1
+T 3002 1 - 24 24 RECEIVE chid=1 last_chid=1
+T 3002 2 - 25 25 INTR
+repeat 20 250

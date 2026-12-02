@@ -1,0 +1,11 @@
+# The sample caught a client between MsgSend() and the server's MsgReceive().
+#expect-findings 0
+#expect-exit 0
+@ 0
+P 1 procnto-smp-instr
+P 4001 client
+P 4002 server
+T 1 1 - 0 0 READY
+T 4001 1 - 10 10 SEND pid=4002 chid=1
+T 4002 1 - 10 10 RECEIVE chid=1
+repeat 5 250

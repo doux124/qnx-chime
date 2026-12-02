@@ -1,0 +1,16 @@
+# Every sample shows a deadlock-shaped A<->B pattern, but both threads keep
+# consuming CPU between samples: they are ping-ponging, not deadlocked.
+# The cycle must never be confirmed; the two-way sends are still a real
+# send-hierarchy violation.
+#expect DEADLOCK unconfirmed
+#expect SEND_HIERARCHY_VIOLATION confirmed WARN
+#expect-alerts 1
+#expect-exit 2
+@ 0
+P 1 procnto-smp-instr
+P 1002 a
+P 1003 b
+T 1 1 - 0 0 READY
+T 1002 1 - 10 10 REPLY pid=1003 chid=1 last_chid=1
+T 1003 1 - 10 10 SEND pid=1002 chid=1 last_chid=1
+repeat 6 250 run=1002:1,1003:1

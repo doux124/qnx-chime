@@ -1,0 +1,31 @@
+# Never deadlocks in this capture: arm_ctl sends to arm_act, and later arm_act
+# sends to arm_ctl (served by a second thread).  Blockwatch flags the cycle in
+# the cumulative send graph as a latent deadlock.
+#expect SEND_HIERARCHY_VIOLATION confirmed WARN
+#expect-not DEADLOCK
+#expect-not PROBABLE_DEADLOCK
+#expect-exit 2
+@ 0
+P 1 procnto-smp-instr
+P 1002 arm_ctl
+P 1003 arm_act
+T 1 1 - 0 0 READY
+T 1002 1 ctl 20 20 REPLY pid=1003 chid=1
+T 1002 2 events 10 10 RECEIVE chid=1 last_chid=1
+T 1003 1 act 20 12 RUNNING last_chid=1
+@ 250
+P 1 procnto-smp-instr
+P 1002 arm_ctl
+P 1003 arm_act
+T 1 1 - 0 0 READY
+T 1002 1 ctl 20 20 NANOSLEEP
+T 1002 2 events 12 10 RUNNING last_chid=1
+T 1003 1 act 12 12 REPLY pid=1002 chid=1 last_chid=1
+@ 500
+P 1 procnto-smp-instr
+P 1002 arm_ctl
+P 1003 arm_act
+T 1 1 - 0 0 READY
+T 1002 1 ctl 20 20 NANOSLEEP
+T 1002 2 events 10 10 RECEIVE chid=1 last_chid=1
+T 1003 1 act 12 12 RECEIVE chid=1 last_chid=1

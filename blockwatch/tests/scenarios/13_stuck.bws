@@ -1,0 +1,15 @@
+# A client has been REPLY-blocked for 3 s on a driver whose handler thread is
+# waiting for an interrupt that never comes.
+#expect STUCK confirmed WARN
+#expect-member STUCK 6001:1
+#expect-member STUCK 6002:1
+#expect-not DEADLOCK
+#expect-exit 2
+@ 0
+P 1 procnto-smp-instr
+P 6001 hmi
+P 6002 can_drv
+T 1 1 - 0 0 READY
+T 6001 1 - 15 15 REPLY pid=6002 chid=1
+T 6002 1 - 21 21 INTR last_chid=1
+repeat 12 250

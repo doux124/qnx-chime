@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockwatch Viewer</title>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Self-contained viewer for Blockwatch JSON state. Served by
+     `host/blockwatch_mcp.py --http 8765 --ssh "..."` (live), or open the file
+     directly and load a saved JSON state. No network access, no libraries. -->
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #d9d9d4;
+  --ok: #2f7d4f; --warn: #b26b00; --crit: #b3261e; --edge: #8a8a84; --hist: #c9c9c3;
+  --card: #eef3fb; --card-dead: #fbe3e1; --card-warn: #fff1d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #a3a39c; --line: #34342f;
+    --ok: #5fbf85; --warn: #e3a341; --crit: #ff6b61; --edge: #8f8f88; --hist: #45453f;
+    --card: #23303f; --card-dead: #4a2523; --card-warn: #4a3a1c;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #a3a39c; --line: #34342f;
+  --ok: #5fbf85; --warn: #e3a341; --crit: #ff6b61; --edge: #8f8f88; --hist: #45453f;
+  --card: #23303f; --card-dead: #4a2523; --card-warn: #4a3a1c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; padding: 14px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 17px; margin: 0; }
+#status { color: var(--muted); }
+#badge { font-weight: 600; padding: 2px 10px; border-radius: 999px; color: #fff; background: var(--ok); }
+#badge.warn { background: var(--warn); } #badge.crit { background: var(--crit); }
+main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; padding: 16px; }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+svg { width: 100%; height: auto; display: block; }
+.finding { border-left: 4px solid var(--warn); padding: 6px 10px; margin: 0 0 10px; background: var(--bg); border-radius: 4px; }
+.finding.CRIT { border-color: var(--crit); }
+.finding .k { font-weight: 600; font-size: 12px; color: var(--muted); }
+.finding pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, Menlo, monospace; margin: 6px 0 0; }
+.empty { color: var(--muted); }
+.controls { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+button, label.file { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+input[type=file] { display: none; }
+.legend { color: var(--muted); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Blockwatch</h1>
+  <span id="badge">waiting</span>
+  <span id="status">no data yet</span>
+  <div class="controls">
+    <label class="file">Load JSON<input id="file" type="file" accept=".json,application/json"></label>
+    <button id="theme" type="button">Theme</button>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>Who waits on whom (by send-hierarchy level)</h2>
+    <svg id="graph" viewBox="0 0 800 400" role="img" aria-label="Process wait-for graph"></svg>
+    <div class="legend">Solid arrows: a thread is blocked on that process now (red: deadlocked).
+      Grey dashed: blocking sends seen earlier. Levels run top to bottom; messages should only flow down.</div>
+  </section>
+  <section>
+    <h2>Findings</h2>
+    <div id="findings" class="empty">Nothing yet.</div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function render(st) {
+  const procs = new Map((st.procs || []).map(p => [p.pid, p]));
+  const inFinding = new Map();
+  for (const f of st.findings || []) {
+    for (const m of f.members || []) inFinding.set(m[0], f.severity);
+    for (const p of f.pids || []) inFinding.set(p, f.severity);
+  }
+  // processes worth drawing: anything in the send graph, an edge or a finding
+  const show = new Set();
+  for (const e of st.send_graph || []) { show.add(e.from); show.add(e.to); }
+  for (const e of st.edges || []) { show.add(e.from[0]); show.add(e.to ? e.to[0] : e.to_pid); }
+  for (const pid of inFinding.keys()) show.add(pid);
+  const deadPids = new Set((st.threads || []).filter(t => t.deadlocked).map(t => t.pid));
+
+  // rows by level; unknown level at the bottom
+  const rows = new Map();
+  for (const pid of show) {
+    const lv = procs.has(pid) && procs.get(pid).level >= 0 ? procs.get(pid).level : 99;
+    if (!rows.has(lv)) rows.set(lv, []);
+    rows.get(lv).push(pid);
+  }
+  const levels = [...rows.keys()].sort((a, b) => a - b);
+  const W = 800, rowH = 110, boxW = 150, boxH = 50;
+  const H = Math.max(160, levels.length * rowH + 20);
+  const svg = $("graph");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const defs = el("defs");
+  for (const [id, color] of [["a-edge", css("--edge")], ["a-dead", css("--crit")], ["a-hist", css("--hist")]]) {
+    const m = el("marker", {id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"});
+    m.appendChild(el("path", {d: "M0,0 L10,5 L0,10 z", fill: color}));
+    defs.appendChild(m);
+  }
+  svg.appendChild(defs);
+  const pos = new Map();
+  levels.forEach((lv, r) => {
+    const pids = rows.get(lv).sort((a, b) => a - b);
+    pids.forEach((pid, i) => {
+      const x = (W / (pids.length + 1)) * (i + 1);
+      const y = 20 + r * rowH + boxH / 2;
+      pos.set(pid, {x, y});
+    });
+  });
+  function arrow(a, b, color, marker, dash, width, bend) {
+    const pa = pos.get(a), pb = pos.get(b);
+    if (!pa || !pb) return;
+    const dy = pb.y - pa.y, dx = pb.x - pa.x;
+    const sy = pa.y + Math.sign(dy || 1) * boxH / 2, ey = pb.y - Math.sign(dy || 1) * boxH / 2;
+    const mx = (pa.x + pb.x) / 2 + bend, my = (sy + ey) / 2;
+    const d = dy === 0
+      ? `M${pa.x + Math.sign(dx) * boxW / 2},${pa.y} Q${mx},${pa.y - 60 - Math.abs(bend)} ${pb.x - Math.sign(dx) * boxW / 2},${pb.y}`
+      : `M${pa.x},${sy} Q${mx},${my} ${pb.x},${ey}`;
+    svg.appendChild(el("path", {d, fill: "none", stroke: color, "stroke-width": width,
+      "stroke-dasharray": dash || "none", "marker-end": `url(#${marker})`}));
+  }
+  // history first (underneath), then live edges
+  for (const e of st.send_graph || []) {
+    const back = (st.send_graph || []).some(o => o.from === e.to && o.to === e.from);
+    arrow(e.from, e.to, e.violation ? css("--crit") : css("--hist"), e.violation ? "a-dead" : "a-hist",
+          "5 4", 1.5, back ? (e.from < e.to ? 40 : -40) : 0);
+  }
+  const live = new Map();
+  for (const e of st.edges || []) {
+    const to = e.to ? e.to[0] : e.to_pid;
+    if (to === e.from[0]) continue;
+    const k = e.from[0] + ">" + to;
+    const cur = live.get(k) || {from: e.from[0], to, dead: false, kinds: new Set()};
+    cur.dead = cur.dead || e.deadlocked; cur.kinds.add(e.kind);
+    live.set(k, cur);
+  }
+  for (const e of live.values()) {
+    const back = live.has(e.to + ">" + e.from);
+    arrow(e.from, e.to, e.dead ? css("--crit") : css("--edge"), e.dead ? "a-dead" : "a-edge",
+          null, e.dead ? 3 : 2, back ? (e.from < e.to ? 40 : -40) : 0);
+  }
+  for (const [pid, p] of pos) {
+    const pr = procs.get(pid) || {name: "?", threads: 0};
+    const sev = inFinding.get(pid);
+    const fill = deadPids.has(pid) || sev === "CRIT" ? css("--card-dead") : sev ? css("--card-warn") : css("--card");
+    const g = el("g");
+    g.appendChild(el("rect", {x: p.x - boxW / 2, y: p.y - boxH / 2, width: boxW, height: boxH, rx: 8,
+      fill, stroke: deadPids.has(pid) ? css("--crit") : css("--line"), "stroke-width": deadPids.has(pid) ? 2.5 : 1}));
+    g.appendChild(el("text", {x: p.x, y: p.y - 4, "text-anchor": "middle", fill: css("--ink"),
+      "font-size": 13, "font-weight": 600}, pr.name.length > 20 ? pr.name.slice(0, 19) + "…" : pr.name));
+    g.appendChild(el("text", {x: p.x, y: p.y + 14, "text-anchor": "middle", fill: css("--muted"), "font-size": 11},
+      `pid ${pid} · ${pr.threads} thr${pr.level >= 0 ? " · L" + pr.level : ""}`));
+    svg.appendChild(g);
+  }
+  if (!pos.size) svg.appendChild(el("text", {x: W / 2, y: 80, "text-anchor": "middle", fill: css("--muted")},
+    "No blocking relationships observed yet."));
+
+  // findings panel
+  const box = $("findings");
+  box.replaceChildren();
+  const fs = (st.findings || []).filter(f => f.confirmed);
+  if (!fs.length) { box.className = "empty"; box.textContent = "No confirmed findings."; }
+  else box.className = "";
+  for (const f of fs) {
+    const d = document.createElement("div");
+    d.className = "finding " + f.severity;
+    const k = document.createElement("div"); k.className = "k";
+    k.textContent = `${f.severity} · ${f.kind.replaceAll("_", " ")} · ${(f.age_ms / 1000).toFixed(1)} s`;
+    const s = document.createElement("div"); s.textContent = f.summary;
+    const pre = document.createElement("pre"); pre.textContent = f.detail;
+    d.append(k, s, pre); box.appendChild(d);
+  }
+  const worst = fs.some(f => f.severity === "CRIT") ? "crit" : fs.length ? "warn" : "";
+  $("badge").className = worst;
+  $("badge").textContent = worst === "crit" ? "critical" : worst === "warn" ? "warning" : "healthy";
+  const s = st.stats || {};
+  $("status").textContent = `sample #${st.sample} · ${s.procs} processes · ${s.threads} threads · ` +
+    `${s.blocked} blocked · ${s.deadlocked} deadlocked`;
+}
+
+let last = null;
+async function poll() {
+  try {
+    const r = await fetch("state.json", {cache: "no-store"});
+    if (r.ok) { last = await r.json(); if (!last.error) render(last); else $("status").textContent = last.error; }
+  } catch (e) { /* opened as a file: use Load JSON */ }
+}
+$("file").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  last = JSON.parse(await f.text()); render(last); clearInterval(timer);
+});
+$("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("bw-theme", root.dataset.theme); } catch (e) {}
+  if (last) render(last);
+});
+try { const t = localStorage.getItem("bw-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+const timer = location.protocol.startsWith("http") ? setInterval(poll, 1000) : null;
+poll();
+</script>
+</body>
+</html>

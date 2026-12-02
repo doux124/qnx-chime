@@ -1,0 +1,12 @@
+# Two threads join each other.
+#expect DEADLOCK confirmed CRIT
+#expect-text DEADLOCK join cycle
+#expect-exit 3
+@ 0
+P 1 procnto-smp-instr
+P 7001 joiner
+T 1 1 - 0 0 READY
+T 7001 1 - 10 10 NANOSLEEP
+T 7001 2 - 10 10 JOIN join=3
+T 7001 3 - 10 10 JOIN join=2
+repeat 3 250
