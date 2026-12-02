@@ -1,6 +1,6 @@
 # Chime: a safety-sound service for QNX 8.0, and the driver that lets QEMU play it
 
-**Demo video (2:19):** _YouTube link added on upload_
+**Demo video (2:19):** https://youtu.be/mkGv_oLcqpY
 
 Carmakers are moving infotainment and safety onto one computer, with one processor and one speaker. Chime asks a simple question about that design: when the music app misbehaves, does the seatbelt chime still sound, and does the turn signal still tick on the beat?
 
